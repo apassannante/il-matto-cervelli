@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cervello Dispotico</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: #1a1210;
+    font-family: 'Georgia', serif;
+    color: #F7C1C1;
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 860px;
+    margin: 0 auto;
+    background: #1a1210;
+  }
+
+  /* ── Header ── */
+  header {
+    background: #3C1010;
+    color: #FCEBEB;
+    padding: 18px 22px 16px;
+    border-bottom: 1px solid #501313;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .crest {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #A32D2D 0%, #501313 60%, #2a0a0a 100%);
+    box-shadow: inset 0 0 0 1px #791F1F, 0 0 0 1px #501313;
+    display: grid;
+    place-items: center;
+    font-family: "Times New Roman", serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: #FCEBEB;
+    flex-shrink: 0;
+  }
+  .titles { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+  h1 {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #FCEBEB;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .subtitle { font-size: 10px; color: #F7C1C1; letter-spacing: 0.06em; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .subtitle .sep { opacity: 0.55; margin: 0 6px; }
+  .status-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #6ad27a;
+    box-shadow: 0 0 6px #6ad27a;
+    margin-right: 6px;
+    vertical-align: middle;
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .btn-sm {
+    background: none;
+    border: 1px solid #501313;
+    color: #A32D2D;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-radius: 3px;
+    transition: all 0.15s;
+  }
+  .btn-sm:hover { border-color: #A32D2D; color: #FCEBEB; }
+
+  /* ── Chat body ── */
+  .chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 22px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scroll-behavior: smooth;
+  }
+  .chat::-webkit-scrollbar { width: 8px; }
+  .chat::-webkit-scrollbar-track { background: transparent; }
+  .chat::-webkit-scrollbar-thumb { background: #2a1a18; border-radius: 4px; }
+  .chat::-webkit-scrollbar-thumb:hover { background: #501313; }
+
+  .msg {
+    max-width: 78%;
+    padding: 11px 15px;
+    font-size: 14.5px;
+    line-height: 1.6;
+    border-radius: 14px;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+    animation: msgIn 0.28s ease-out;
+  }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .msg.user {
+    align-self: flex-end;
+    background: #501313;
+    color: #FCEBEB;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg.brain {
+    align-self: flex-start;
+    background: #2a1a18;
+    color: #F7C1C1;
+    border-left: 3px solid #A32D2D;
+    border-bottom-left-radius: 4px;
+    padding-left: 14px;
+  }
+
+  .msg.brain .source-tag {
+    display: none;
+    background: #501313;
+    color: #F7C1C1;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .msg.brain .source-tag::before { content: "◆"; margin-right: 6px; opacity: 0.8; }
+  .msg.brain .source-tag.visible { display: inline-block; }
+
+  .typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
+  .typing span {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #A32D2D;
+    animation: blink 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.18s; }
+  .typing span:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); } 40% { opacity: 1; transform: scale(1); } }
+
+  .cursor {
+    display: inline-block;
+    width: 7px; height: 1em;
+    background: #A32D2D;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    animation: caret 0.9s steps(2) infinite;
+  }
+  @keyframes caret { 50% { opacity: 0; } }
+
+  /* ── Input bar ── */
+  .input-bar {
+    background: #2a1a18;
+    border-top: 1px solid #501313;
+    padding: 14px 18px 16px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .input-wrap { flex: 1; display: flex; }
+  textarea#input {
+    width: 100%;
+    background: #1a1210;
+    border: 1px solid #791F1F;
+    border-radius: 20px;
+    color: #F7C1C1;
+    padding: 11px 16px;
+    font-size: 14.5px;
+    font-family: 'Georgia', serif;
+    line-height: 1.4;
+    resize: none;
+    max-height: 140px;
+    min-height: 42px;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+  textarea#input::placeholder { color: #A32D2D; }
+  textarea#input:focus { border-color: #A32D2D; }
+  textarea#input:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  button#send {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: #A32D2D;
+    color: #FCEBEB;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  button#send:hover:not(:disabled) { background: #C13838; }
+  button#send:active:not(:disabled) { transform: scale(0.94); }
+  button#send:disabled { background: #501313; cursor: not-allowed; opacity: 0.55; }
+  button#send svg { width: 18px; height: 18px; stroke: #FCEBEB; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── Empty state ── */
+  .empty {
+    margin: auto;
+    text-align: center;
+    color: #791F1F;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    padding: 40px 20px;
+    max-width: 360px;
+  }
+  .empty .mark { font-family: "Times New Roman", serif; font-size: 42px; color: #501313; margin-bottom: 14px; line-height: 1; }
+  .empty .label { text-transform: uppercase; letter-spacing: 0.22em; font-size: 10px; color: #A32D2D; margin-bottom: 8px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .empty .hint { color: #5a3a36; font-size: 12px; font-style: italic; }
+
+  /* ── Status line ── */
+  .status-line {
+    font-size: 11px;
+    color: #791F1F;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+    animation: statusPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes statusPulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+  /* ── Error pill ── */
+  .msg.error {
+    align-self: center;
+    background: transparent;
+    color: #d97171;
+    border: 1px dashed #791F1F;
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── History modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #1a1210;
+    border: 1px solid #501313;
+    width: 520px;
+    max-height: 72vh;
+    display: flex;
+    flex-direction: column;
+    border-radius: 4px;
+  }
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #501313;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .modal-header span { color: #A32D2D; font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .modal-close { background: none; border: none; color: #501313; font-size: 1.3rem; cursor: pointer; padding: 0 4px; line-height: 1; transition: color 0.2s; }
+  .modal-close:hover { color: #A32D2D; }
+  .sessions-list { overflow-y: auto; flex: 1; }
+  .session-item {
+    padding: 14px 20px;
+    border-bottom: 1px solid #2a1a18;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .session-item:hover { background: #2a1a18; }
+  .session-item:last-child { border-bottom: none; }
+  .session-item .s-date { font-size: 0.68rem; color: #501313; letter-spacing: 0.08em; margin-bottom: 5px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .session-item .s-title { font-size: 0.88rem; color: #A32D2D; font-style: italic; line-height: 1.4; }
+  .modal-empty { padding: 40px 20px; text-align: center; color: #501313; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- History modal -->
+  <div class="modal-overlay" id="history-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Sessioni precedenti</span>
+        <button class="modal-close" id="modal-close">×</button>
+      </div>
+      <div class="sessions-list" id="sessions-list"></div>
+    </div>
+  </div>
+
+  <header>
+    <div class="crest">CD</div>
+    <div class="titles">
+      <h1>Cervello Dispotico</h1>
+      <div class="subtitle">
+        <span class="status-dot"></span>Porta 3002<span class="sep">·</span>Vault attivo
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-sm" id="mindmap-btn">Mappa</button>
+      <button class="btn-sm" id="history-btn">Cronologia</button>
+      <button class="btn-sm" id="new-session">Nuova</button>
+    </div>
+  </header>
+
+  <div class="chat" id="chat">
+    <div class="empty" id="empty">
+      <div class="mark">⌖</div>
+      <div class="label">Sessione aperta</div>
+      <div class="hint">Interroga il vault. La risposta arriverà a flusso.</div>
+    </div>
+  </div>
+
+  <div class="input-bar">
+    <div class="input-wrap">
+      <textarea id="input" rows="1" placeholder="Scrivi al cervello…" autocomplete="off" spellcheck="false"></textarea>
+    </div>
+    <button id="send" aria-label="Invia">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 19V5"/>
+        <path d="M5 12l7-7 7 7"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const ENDPOINT = "http://localhost:3002/chat";
+
+  const chatEl   = document.getElementById("chat");
+  const emptyEl  = document.getElementById("empty");
+  const inputEl  = document.getElementById("input");
+  const sendBtn  = document.getElementById("send");
+
+  let sessionId = crypto.randomUUID();
+  let busy = false;
+
+  // ── Auto-resize textarea ──
+  function autosize() {
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + "px";
+  }
+  inputEl.addEventListener("input", autosize);
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  sendBtn.addEventListener("click", send);
+
+  // ── DOM helpers ──
+  function clearEmpty() {
+    if (emptyEl && emptyEl.parentNode) emptyEl.remove();
+  }
+  function scrollDown() { chatEl.scrollTop = chatEl.scrollHeight; }
+
+  function addUser(text) {
+    clearEmpty();
+    const el = document.createElement("div");
+    el.className = "msg user";
+    el.textContent = text;
+    chatEl.appendChild(el);
+    scrollDown();
+  }
+
+  function addBrainBubble() {
+    clearEmpty();
+    const wrap = document.createElement("div");
+    wrap.className = "msg brain";
+
+    const tag = document.createElement("span");
+    tag.className = "source-tag";
+    tag.textContent = "Da NotebookLM";
+    wrap.appendChild(tag);
+
+    const statusEl = document.createElement("div");
+    statusEl.className = "status-line";
+    wrap.appendChild(statusEl);
+
+    const body = document.createElement("div");
+    body.className = "body";
+    wrap.appendChild(body);
+
+    const typingEl = document.createElement("div");
+    typingEl.className = "typing";
+    typingEl.innerHTML = "<span></span><span></span><span></span>";
+    body.appendChild(typingEl);
+
+    chatEl.appendChild(wrap);
+    scrollDown();
+
+    return {
+      wrap, tag, body, typingEl, statusEl,
+      text: "",
+      hasContent: false,
+      cursor: null,
+      notebooklmSeen: false,
+      showNotebookLMTag() {
+        if (!this.notebooklmSeen) {
+          this.notebooklmSeen = true;
+          tag.classList.add("visible");
+        }
+      },
+      setStatus(msg) {
+        statusEl.textContent = msg;
+        scrollDown();
+      },
+      append(chunk) {
+        if (!this.hasContent) {
+          typingEl.remove();
+          statusEl.remove();
+          this.hasContent = true;
+          this.cursor = document.createElement("span");
+          this.cursor.className = "cursor";
+          body.appendChild(this.cursor);
+        }
+        this.text += chunk;
+        const textNode = document.createTextNode(chunk);
+        body.insertBefore(textNode, this.cursor);
+        scrollDown();
+      },
+      finalize() {
+        if (this.cursor) this.cursor.remove();
+        if (statusEl.parentNode) statusEl.remove();
+        if (!this.hasContent) {
+          typingEl.remove();
+          body.textContent = "(nessuna risposta)";
+          body.style.opacity = "0.55";
+          body.style.fontStyle = "italic";
+        }
+      },
+      fail(message) {
+        if (this.cursor) this.cursor.remove();
+        if (typingEl.parentNode) typingEl.remove();
+        if (statusEl.parentNode) statusEl.remove();
+        this.wrap.remove();
+        const err = document.createElement("div");
+        err.className = "msg error";
+        err.textContent = message;
+        chatEl.appendChild(err);
+        scrollDown();
+      },
+    };
+  }
+
+  // ── Send ──
+  async function send() {
+    if (busy) return;
+    const text = inputEl.value.trim();
+    if (!text) return;
+
+    busy = true;
+    sendBtn.disabled = true;
+    inputEl.disabled = true;
+
+    addUser(text);
+    inputEl.value = "";
+    autosize();
+
+    const bubble = addBrainBubble();
+
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, sessionId }),
+      });
+
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (!res.body) throw new Error("No response body");
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const lines = buffer.split("\n");
+        buffer = lines.pop(); // keep incomplete line
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data: ")) continue;
+          const raw = trimmed.slice(6);
+          let payload;
+          try { payload = JSON.parse(raw); } catch { continue; }
+
+          if (payload.ping) continue;
+          if (payload.done) break;
+          if (payload.status) { bubble.setStatus(payload.status); continue; }
+          if (payload.text) bubble.append(payload.text);
+        }
+      }
+
+      bubble.finalize();
+    } catch (err) {
+      bubble.fail("Trasmissione interrotta: " + (err && err.message ? err.message : err));
+    } finally {
+      busy = false;
+      sendBtn.disabled = false;
+      inputEl.disabled = false;
+      inputEl.focus();
+    }
+  }
+
+  // ── Mappa mentale ──
+  document.getElementById("mindmap-btn").addEventListener("click", () => {
+    inputEl.value = "/mappa";
+    send();
+  });
+
+  // ── New session ──
+  document.getElementById("new-session").addEventListener("click", () => {
+    fetch(`http://localhost:3002/session/${sessionId}`, { method: "DELETE" }).catch(() => {});
+    sessionId = crypto.randomUUID();
+    chatEl.innerHTML = "";
+    chatEl.appendChild(emptyEl);
+    inputEl.focus();
+  });
+
+  // ── Cronologia ──
+  const historyModal = document.getElementById("history-modal");
+  const sessionsList = document.getElementById("sessions-list");
+
+  document.getElementById("history-btn").addEventListener("click", async () => {
+    const res = await fetch("http://localhost:3002/sessions");
+    const data = await res.json();
+    sessionsList.innerHTML = "";
+    if (!data.length) {
+      sessionsList.innerHTML = '<div class="modal-empty">nessuna sessione salvata</div>';
+    } else {
+      for (const s of data) {
+        const div = document.createElement("div");
+        div.className = "session-item";
+        const d = new Date(s.date);
+        const dateStr = d.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" })
+          + " " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+        div.innerHTML = `<div class="s-date">${dateStr}</div><div class="s-title">${s.title}</div>`;
+        div.addEventListener("click", () => loadSession(s.sessionId));
+        sessionsList.appendChild(div);
+      }
+    }
+    historyModal.classList.add("open");
+  });
+
+  document.getElementById("modal-close").addEventListener("click", () => historyModal.classList.remove("open"));
+  historyModal.addEventListener("click", (e) => { if (e.target === historyModal) historyModal.classList.remove("open"); });
+
+  async function loadSession(id) {
+    historyModal.classList.remove("open");
+    const res = await fetch(`http://localhost:3002/sessions/${id}/messages`);
+    const data = await res.json();
+
+    sessionId = id;
+    chatEl.innerHTML = "";
+    chatEl.appendChild(emptyEl);
+
+    if (data.messages && data.messages.length > 0) {
+      emptyEl.remove();
+      for (const m of data.messages) {
+        const el = document.createElement("div");
+        el.className = "msg " + (m.role === "user" ? "user" : "brain");
+        if (m.role !== "user") {
+          const tag = document.createElement("span");
+          tag.className = "source-tag";
+          tag.textContent = "Da NotebookLM";
+          el.appendChild(tag);
+          const body = document.createElement("div");
+          body.className = "body";
+          body.textContent = m.text;
+          el.appendChild(body);
+        } else {
+          el.textContent = m.text;
+        }
+        chatEl.appendChild(el);
+      }
+      scrollDown();
+    }
+    inputEl.focus();
+  }
+
+  inputEl.focus();
+})();
+</script>
+</body>
+</html>
